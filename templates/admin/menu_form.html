@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if menu else 'Tambah' }} Menu{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-header">
+        <div>
+            <h1>{{ '✏️ Edit Menu' if menu else '➕ Tambah Menu' }}</h1>
+            <p>{{ 'Perbarui informasi resep' if menu else 'Tambahkan resep baru' }}</p>
+        </div>
+        <a href="{{ url_for('admin_menu') }}" class="btn-secondary">← Kembali</a>
+    </div>
+
+    <form method="POST" class="form-card">
+        <div class="form-section">
+            <h3>📋 Informasi Dasar</h3>
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label>Nama Menu *</label>
+                    <input type="text" name="nama" value="{{ menu.nama if menu else '' }}" required placeholder="Contoh: Ayam Goreng Kremes">
+                </div>
+                <div class="form-group full">
+                    <label>Deskripsi</label>
+                    <textarea name="deskripsi" rows="2" placeholder="Deskripsi singkat menu">{{ menu.deskripsi if menu else '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Waktu Masak (menit)</label>
+                    <input type="number" name="waktu_masak" value="{{ menu.waktu_masak if menu else 30 }}" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Jumlah Porsi</label>
+                    <input type="number" name="porsi" value="{{ menu.porsi if menu else 2 }}" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Tingkat Kesulitan</label>
+                    <select name="tingkat_kesulitan">
+                        {% for k in ['Mudah', 'Sedang', 'Sulit'] %}
+                        <option value="{{ k }}" {{ 'selected' if menu and menu.tingkat_kesulitan == k else '' }}>{{ k }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <div class="section-header">
+                <h3>🥗 Bahan-Bahan</h3>
+                <button type="button" class="btn-add" onclick="tambahBahan()">+ Tambah Bahan</button>
+            </div>
+            <div id="bahanContainer">
+                {% if menu and menu.menu_bahan %}
+                    {% for mb in menu.menu_bahan %}
+                    <div class="bahan-row">
+                        <select name="bahan_id[]" class="bahan-select">
+                            <option value="">-- Pilih Bahan --</option>
+                            {% for b in bahan_list %}
+                            <option value="{{ b.id }}" {{ 'selected' if b.id == mb.bahan.id else '' }}>{{ b.nama }} ({{ b.satuan }})</option>
+                            {% endfor %}
+                        </select>
+                        <input type="number" name="jumlah[]" value="{{ mb.jumlah }}" placeholder="Jumlah" step="0.1" min="0">
+                        <input type="text" name="keterangan[]" value="{{ mb.keterangan or '' }}" placeholder="Keterangan (opsional)">
+                        <button type="button" class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="bahan-row">
+                    <select name="bahan_id[]" class="bahan-select">
+                        <option value="">-- Pilih Bahan --</option>
+                        {% for b in bahan_list %}
+                        <option value="{{ b.id }}">{{ b.nama }} ({{ b.satuan }})</option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" name="jumlah[]" placeholder="Jumlah" step="0.1" min="0">
+                    <input type="text" name="keterangan[]" placeholder="Keterangan (opsional)">
+                    <button type="button" class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="form-section">
+            <div class="section-header">
+                <h3>👨‍🍳 Langkah Memasak</h3>
+                <button type="button" class="btn-add" onclick="tambahLangkah()">+ Tambah Langkah</button>
+            </div>
+            <div id="langkahContainer">
+                {% if menu and menu.langkah_memasak %}
+                    {% for l in menu.langkah_memasak %}
+                    <div class="langkah-row">
+                        <span class="langkah-num">{{ l.urutan }}</span>
+                        <textarea name="langkah[]" rows="2" placeholder="Tuliskan langkah memasak...">{{ l.instruksi }}</textarea>
+                        <button type="button" class="btn-remove" onclick="hapusLangkah(this)">✕</button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="langkah-row">
+                    <span class="langkah-num">1</span>
+                    <textarea name="langkah[]" rows="2" placeholder="Tuliskan langkah memasak..."></textarea>
+                    <button type="button" class="btn-remove" onclick="hapusLangkah(this)">✕</button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('admin_menu') }}" class="btn-secondary">Batal</a>
+            <button type="submit" class="btn-primary">💾 {{ 'Simpan Perubahan' if menu else 'Tambah Menu' }}</button>
+        </div>
+    </form>
+</div>
+
+<script>
+const bahanOptions = `{% for b in bahan_list %}<option value="{{ b.id }}">{{ b.nama }} ({{ b.satuan }})</option>{% endfor %}`;
+
+function tambahBahan() {
+    const div = document.createElement('div');
+    div.className = 'bahan-row';
+    div.innerHTML = `
+        <select name="bahan_id[]" class="bahan-select">
+            <option value="">-- Pilih Bahan --</option>
+            ${bahanOptions}
+        </select>
+        <input type="number" name="jumlah[]" placeholder="Jumlah" step="0.1" min="0">
+        <input type="text" name="keterangan[]" placeholder="Keterangan (opsional)">
+        <button type="button" class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+    `;
+    document.getElementById('bahanContainer').appendChild(div);
+}
+
+function tambahLangkah() {
+    const container = document.getElementById('langkahContainer');
+    const rows = container.querySelectorAll('.langkah-row');
+    const num = rows.length + 1;
+    const div = document.createElement('div');
+    div.className = 'langkah-row';
+    div.innerHTML = `
+        <span class="langkah-num">${num}</span>
+        <textarea name="langkah[]" rows="2" placeholder="Tuliskan langkah memasak..."></textarea>
+        <button type="button" class="btn-remove" onclick="hapusLangkah(this)">✕</button>
+    `;
+    container.appendChild(div);
+}
+
+function hapusLangkah(btn) {
+    btn.parentElement.remove();
+    document.querySelectorAll('.langkah-row .langkah-num').forEach((el, i) => {
+        el.textContent = i + 1;
+    });
+}
+</script>
+{% endblock %}

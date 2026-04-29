@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Kelola Menu{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-header">
+        <div>
+            <h1>🍗 Kelola Menu</h1>
+            <p>Manajemen daftar resep olahan ayam</p>
+        </div>
+        <a href="{{ url_for('tambah_menu') }}" class="btn-primary">+ Tambah Menu</a>
+    </div>
+
+    <div class="admin-table-wrapper">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Nama Menu</th>
+                    <th>Kesulitan</th>
+                    <th>Waktu Masak</th>
+                    <th>Porsi</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for menu in menu_list %}
+                <tr>
+                    <td>
+                        <strong>{{ menu.nama }}</strong>
+                        {% if menu.deskripsi %}
+                        <small>{{ menu.deskripsi[:60] }}...</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge-kesulitan {{ menu.tingkat_kesulitan.lower() }}">
+                            {{ menu.tingkat_kesulitan }}
+                        </span>
+                    </td>
+                    <td>⏱ {{ menu.waktu_masak }} menit</td>
+                    <td>👥 {{ menu.porsi }} porsi</td>
+                    <td class="aksi-col">
+                        <a href="{{ url_for('detail_menu', menu_id=menu.id) }}" class="btn-sm btn-info">Lihat</a>
+                        <a href="{{ url_for('edit_menu', menu_id=menu.id) }}" class="btn-sm btn-warning">Edit</a>
+                        <form method="POST" action="{{ url_for('hapus_menu', menu_id=menu.id) }}" style="display:inline"
+                              onsubmit="return confirm('Yakin hapus menu ini?')">
+                            <button type="submit" class="btn-sm btn-danger">Hapus</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="empty-row">Belum ada menu. <a href="{{ url_for('tambah_menu') }}">Tambah sekarang</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

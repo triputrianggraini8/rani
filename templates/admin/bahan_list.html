@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Kelola Bahan{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="admin-header">
+        <div>
+            <h1>🥕 Kelola Bahan</h1>
+            <p>Manajemen daftar bahan masakan</p>
+        </div>
+    </div>
+
+    <div class="admin-body-grid">
+        <!-- Form Tambah Bahan -->
+        <div class="form-card compact">
+            <h3>➕ Tambah Bahan Baru</h3>
+            <form method="POST" action="{{ url_for('tambah_bahan') }}">
+                <div class="form-group">
+                    <label>Nama Bahan *</label>
+                    <input type="text" name="nama" required placeholder="Contoh: Bawang Merah">
+                </div>
+                <div class="form-group">
+                    <label>Satuan</label>
+                    <select name="satuan">
+                        {% for s in ['gram', 'kg', 'ml', 'liter', 'buah', 'siung', 'lembar', 'batang', 'butir', 'sdm', 'sdt', 'secukupnya'] %}
+                        <option value="{{ s }}">{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary full-width">+ Tambah Bahan</button>
+            </form>
+        </div>
+
+        <!-- Tabel Bahan -->
+        <div class="admin-table-wrapper">
+            <div class="table-search">
+                <input type="text" id="searchBahan" placeholder="🔍 Cari bahan..." oninput="filterBahan()">
+                <span class="table-count">{{ bahan_list|length }} bahan</span>
+            </div>
+            <table class="admin-table" id="bahanTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nama Bahan</th>
+                        <th>Satuan</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bahan in bahan_list %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><strong>{{ bahan.nama }}</strong></td>
+                        <td>{{ bahan.satuan }}</td>
+                        <td class="aksi-col">
+                            <button class="btn-sm btn-warning" onclick="editBahan('{{ bahan.id }}', '{{ bahan.nama }}', '{{ bahan.satuan }}')">Edit</button>
+                            <form method="POST" action="{{ url_for('hapus_bahan', bahan_id=bahan.id) }}" style="display:inline"
+                                  onsubmit="return confirm('Yakin hapus bahan ini?')">
+                                <button type="submit" class="btn-sm btn-danger">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-row">Belum ada bahan.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit -->
+<div class="modal-overlay" id="editModal" style="display:none" onclick="closeEditModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeEditModal()">✕</button>
+        <h3>✏️ Edit Bahan</h3>
+        <form method="POST" id="editForm">
+            <div class="form-group">
+                <label>Nama Bahan *</label>
+                <input type="text" name="nama" id="editNama" required>
+            </div>
+            <div class="form-group">
+                <label>Satuan</label>
+                <select name="satuan" id="editSatuan">
+                    {% for s in ['gram', 'kg', 'ml', 'liter', 'buah', 'siung', 'lembar', 'batang', 'butir', 'sdm', 'sdt', 'secukupnya'] %}
+                    <option value="{{ s }}">{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn-secondary" onclick="closeEditModal()">Batal</button>
+                <button type="submit" class="btn-primary">💾 Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function editBahan(id, nama, satuan) {
+    document.getElementById('editNama').value = nama;
+    document.getElementById('editSatuan').value = satuan;
+    document.getElementById('editForm').action = `/admin/bahan/edit/${id}`;
+    document.getElementById('editModal').style.display = 'flex';
+}
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+function filterBahan() {
+    const q = document.getElementById('searchBahan').value.toLowerCase();
+    document.querySelectorAll('#bahanTable tbody tr').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

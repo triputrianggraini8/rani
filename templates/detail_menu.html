@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ menu.nama }}{% endblock %}
+
+{% block content %}
+<div class="detail-container">
+    <div class="detail-back">
+        <a href="{{ url_for('index') }}" class="btn-back">← Kembali</a>
+    </div>
+
+    <div class="detail-hero">
+        <div class="detail-info">
+            <div class="detail-badges">
+                <span class="badge-kesulitan {{ menu.tingkat_kesulitan.lower() }}">{{ menu.tingkat_kesulitan }}</span>
+            </div>
+            <h1 class="detail-title">{{ menu.nama }}</h1>
+            <p class="detail-desc">{{ menu.deskripsi }}</p>
+            <div class="detail-stats">
+                <div class="stat-item">
+                    <span class="stat-icon">⏱</span>
+                    <div>
+                        <div class="stat-value">{{ menu.waktu_masak }} menit</div>
+                        <div class="stat-label">Waktu Masak</div>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">👥</span>
+                    <div>
+                        <div class="stat-value">{{ menu.porsi }} porsi</div>
+                        <div class="stat-label">Jumlah Porsi</div>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-icon">🥗</span>
+                    <div>
+                        <div class="stat-value">{{ menu.menu_bahan|length }} bahan</div>
+                        <div class="stat-label">Total Bahan</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="detail-visual">
+            <div class="detail-emoji">🍗</div>
+        </div>
+    </div>
+
+    <div class="detail-body">
+        <div class="detail-bahan">
+            <h2>🥄 Bahan-Bahan</h2>
+            <ul class="bahan-list-detail">
+                {% for mb in menu.menu_bahan %}
+                <li>
+                    <span class="bahan-nama">{{ mb.bahan.nama }}</span>
+                    <span class="bahan-jumlah">{{ mb.jumlah }} {{ mb.bahan.satuan }}</span>
+                    {% if mb.keterangan %}
+                    <span class="bahan-ket">({{ mb.keterangan }})</span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="detail-langkah">
+            <h2>👨‍🍳 Langkah Memasak</h2>
+            <ol class="langkah-list">
+                {% for langkah in menu.langkah_memasak %}
+                <li class="langkah-item">
+                    <span class="langkah-num">{{ langkah.urutan }}</span>
+                    <span class="langkah-text">{{ langkah.instruksi }}</span>
+                </li>
+                {% endfor %}
+            </ol>
+        </div>
+    </div>
+
+    <div class="detail-actions">
+        <a href="{{ url_for('index') }}" class="btn-secondary">← Cari Menu Lain</a>
+        <a href="{{ url_for('edit_menu', menu_id=menu.id) }}" class="btn-primary">✏️ Edit Menu</a>
+    </div>
+</div>
+{% endblock %}

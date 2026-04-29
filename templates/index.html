@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Beranda{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-content">
+        <div class="hero-badge">✨ Sistem Rekomendasi Cerdas</div>
+        <h1 class="hero-title">Masak Apa<br><span class="hero-accent">Hari Ini?</span></h1>
+        <p class="hero-desc">Pilih bahan yang kamu punya, kami rekomendasikan resep ayam terbaik yang bisa kamu buat sekarang!</p>
+    </div>
+    <div class="hero-visual">
+        <div class="hero-emoji">🍗</div>
+        <div class="floating-badges">
+            <span class="fbadge">Ayam Geprek 🌶️</span>
+            <span class="fbadge">Opor Ayam 🥘</span>
+            <span class="fbadge">Soto Ayam 🍜</span>
+        </div>
+    </div>
+</section>
+
+<section class="finder-section">
+    <div class="container">
+        <div class="finder-card">
+            <div class="finder-header">
+                <h2>Pilih Bahan yang Kamu Punya</h2>
+                <p>Centang semua bahan yang tersedia di dapurmu</p>
+            </div>
+
+            <div class="search-bar-wrapper">
+                <input type="text" id="searchBahan" placeholder="🔍 Cari bahan..." class="search-bahan">
+            </div>
+
+            <div class="bahan-grid" id="bahanGrid">
+                {% for bahan in bahan_list %}
+                <label class="bahan-chip" data-nama="{{ bahan.nama.lower() }}">
+                    <input type="checkbox" value="{{ bahan.id }}" class="bahan-check">
+                    <span class="chip-label">{{ bahan.nama }}</span>
+                    <span class="chip-check">✓</span>
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="selected-info">
+                <span id="selectedCount">0</span> bahan dipilih
+                <button class="btn-clear" onclick="clearAll()">Hapus Semua</button>
+            </div>
+
+            <button class="btn-cari" onclick="cariRekomendasi()" id="btnCari" disabled>
+                <span>🔍 Cari Rekomendasi</span>
+            </button>
+        </div>
+    </div>
+</section>
+
+<section class="hasil-section" id="hasilSection" style="display:none">
+    <div class="container">
+        <div class="hasil-header">
+            <h2>Rekomendasi Menu Untukmu</h2>
+            <p id="hasilSubtitle"></p>
+        </div>
+        <div class="menu-grid" id="menuGrid"></div>
+        <div class="no-hasil" id="noHasil" style="display:none">
+            <div class="no-hasil-icon">😢</div>
+            <h3>Tidak ada menu yang cocok</h3>
+            <p>Coba tambahkan lebih banyak bahan atau beli bahan tambahan</p>
+        </div>
+    </div>
+</section>
+
+<!-- Modal Detail -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <div id="modalContent"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function cariRekomendasi() {
+    const checks = document.querySelectorAll('.bahan-check:checked');
+    const bahan_ids = Array.from(checks).map(c => c.value);
+
+    const btn = document.getElementById('btnCari');
+    btn.innerHTML = '<span>⏳ Mencari...</span>';
+    btn.disabled = true;
+
+    fetch('/rekomendasi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bahan_ids })
+    })
+    .then(r => r.json())
+    .then(data => {
+        tampilkanHasil(data.hasil || []);
+        btn.innerHTML = '<span>🔍 Cari Rekomendasi</span>';
+        btn.disabled = false;
+    })
+    .catch(() => {
+        btn.innerHTML = '<span>🔍 Cari Rekomendasi</span>';
+        btn.disabled = false;
+    });
+}
+
+function tampilkanHasil(hasil) {
+    const section = document.getElementById('hasilSection');
+    const grid = document.getElementById('menuGrid');
+    const noHasil = document.getElementById('noHasil');
+    const subtitle = document.getElementById('hasilSubtitle');
+
+    section.style.display = 'block';
+    section.scrollIntoView({ behavior: 'smooth' });
+
+    if (hasil.length === 0) {
+        grid.innerHTML = '';
+        noHasil.style.display = 'block';
+        subtitle.textContent = '';
+        return;
+    }
+
+    noHasil.style.display = 'none';
+    subtitle.textContent = `Ditemukan ${hasil.length} menu yang bisa kamu buat`;
+
+    grid.innerHTML = hasil.map(menu => {
+        const warna = menu.persentase >= 80 ? '#22c55e' : menu.persentase >= 50 ? '#f59e0b' : '#ef4444';
+        const kurang = menu.bahan_kurang.length > 0
+            ? `<div class="kurang-tag">Kurang: ${menu.bahan_kurang.map(b => b.nama).join(', ')}</div>`
+            : `<div class="kurang-tag lengkap">✓ Semua bahan tersedia!</div>`;
+
+        return `
+        <div class="menu-card" onclick="lihatDetail('${menu.id}')">
+            <div class="menu-card-top">
+                <div class="menu-persen" style="--clr:${warna}">${menu.persentase}%</div>
+                <div class="menu-badge ${menu.tingkat_kesulitan.toLowerCase()}">${menu.tingkat_kesulitan}</div>
+            </div>
+            <div class="menu-card-body">
+                <h3>${menu.nama}</h3>
+                <p>${menu.deskripsi}</p>
+                <div class="menu-info-row">
+                    <span>⏱ ${menu.waktu_masak} menit</span>
+                    <span>👥 ${menu.porsi} porsi</span>
+                    <span>🥗 ${menu.bahan_cocok}/${menu.total_bahan} bahan</span>
+                </div>
+                ${kurang}
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width:${menu.persentase}%; background:${warna}"></div>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function lihatDetail(menuId) {
+    fetch(`/menu/${menuId}`)
+        .then(r => r.text())
+        .then(html => {
+            window.location.href = `/menu/${menuId}`;
+        });
+}
+
+function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+}
+
+document.getElementById('searchBahan').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('.bahan-chip').forEach(chip => {
+        chip.style.display = chip.dataset.nama.includes(q) ? '' : 'none';
+    });
+});
+
+document.querySelectorAll('.bahan-check').forEach(cb => {
+    cb.addEventListener('change', updateCount);
+});
+
+function updateCount() {
+    const count = document.querySelectorAll('.bahan-check:checked').length;
+    document.getElementById('selectedCount').textContent = count;
+    document.getElementById('btnCari').disabled = count === 0;
+}
+
+function clearAll() {
+    document.querySelectorAll('.bahan-check').forEach(cb => cb.checked = false);
+    document.querySelectorAll('.bahan-chip').forEach(chip => chip.classList.remove('selected'));
+    updateCount();
+}
+
+document.querySelectorAll('.bahan-chip').forEach(chip => {
+    chip.addEventListener('click', () => chip.classList.toggle('selected'));
+});
+</script>
+{% endblock %}
